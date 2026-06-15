@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bedrock HumanEval 评估报告</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+        .header .subtitle { font-size: 0.9rem; opacity: 0.8; }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        .metric-item {
+            text-align: center;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .metric-value.large {
+            font-size: 3rem;
+        }
+        .metric-label {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .metric-value.green { color: #10b981; }
+        .metric-value.red { color: #ef4444; }
+        .metric-value.yellow { color: #f59e0b; }
+        .comparison-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th {
+            background: #f9fafb;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        tr:nth-child(even) { background: #f9fafb; }
+        tr:hover { background: #eff6ff; }
+        .status-pass {
+            color: #10b981;
+            font-weight: 600;
+        }
+        .status-fail {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 0.75rem;
+        }
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0.75rem;
+            background: #f9fafb;
+            border-radius: 6px;
+        }
+        .config-key {
+            font-weight: 500;
+            color: #4b5563;
+        }
+        .config-val {
+            color: #1f2937;
+            font-family: "SF Mono", "Fira Code", monospace;
+            font-size: 0.85rem;
+        }
+        details {
+            margin-bottom: 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        summary {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            background: #fef2f2;
+            font-weight: 500;
+            color: #991b1b;
+        }
+        summary:hover { background: #fee2e2; }
+        details[open] summary { border-bottom: 1px solid #e5e7eb; }
+        .detail-content {
+            padding: 1rem;
+        }
+        .detail-content h4 {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin: 0.75rem 0 0.25rem 0;
+        }
+        .detail-content pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+        .cache-unavailable {
+            text-align: center;
+            padding: 2rem;
+            color: #9ca3af;
+            font-style: italic;
+        }
+        .svg-container {
+            display: flex;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .metrics-grid { grid-template-columns: 1fr 1fr; }
+            .config-grid { grid-template-columns: 1fr; }
+            .metric-value.large { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Bedrock HumanEval 评估报告</h1>
+        <div class="subtitle">us.anthropic.claude-opus-4-8 | 2026-06-12T07:43:47.641165+00:00</div>
+    </div>
+    <div class="container">
+        
+    <div class="card">
+        <div class="card-title">📊 模型性能面板</div>
+        <div class="metrics-grid">
+            <div class="metric-item">
+                <div class="metric-value large green">40.2%</div>
+                <div class="metric-label">Pass@1 得分</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">164</div>
+                <div class="metric-label">总题目数</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value green">66</div>
+                <div class="metric-label">通过</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value red">98</div>
+                <div class="metric-label">失败</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value" style="color: #f59e0b; font-size: 1.5rem;">↓ -53.5%</div>
+                <div class="metric-label">vs Anthropic 官方 93.7%</div>
+                <div class="comparison-badge" style="background: #f59e0b20; color: #f59e0b;">
+                    偏差较大
+                </div>
+            </div>
+        </div>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">💰 缓存节省面板</div>
+        <div class="metrics-grid">
+            <div class="metric-item">
+                <div class="metric-value green">0.0%</div>
+                <div class="metric-label">缓存命中率</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value green">0.0%</div>
+                <div class="metric-label">预估节省</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">0</div>
+                <div class="metric-label">缓存读取 Tokens</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">0</div>
+                <div class="metric-label">缓存写入 Tokens</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">53,487</div>
+                <div class="metric-label">标准输入 Tokens</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">$0.1605</div>
+                <div class="metric-label">无缓存成本</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value green">$0.1605</div>
+                <div class="metric-label">缓存后成本</div>
+            </div>
+        </div>
+        <div class="svg-container">
+            <svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300">
+<rect width="600" height="300" fill="#fafafa"/>
+<text x="300" y="24" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">Token 分布</text>
+<path d="M 200.00 40.00 A 110 110 0 1 1 200.00 40.00 L 200.00 89.50 A 60.50000000000001 60.50000000000001 0 1 0 200.00 89.50 Z" fill="#2196F3" stroke="#fff" stroke-width="1"/>
+<text x="200" y="142" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">0.0%</text>
+<text x="200" y="164" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#666">缓存命中率</text>
+<rect x="360" y="100" width="14" height="14" fill="#4CAF50" rx="2"/>
+<text x="380" y="112" font-family="Arial, sans-serif" font-size="12" fill="#333">缓存读取 (0.0%)</text>
+<text x="380" y="126" font-family="Arial, sans-serif" font-size="10" fill="#888">0 tokens</text>
+<rect x="360" y="135" width="14" height="14" fill="#FF9800" rx="2"/>
+<text x="380" y="147" font-family="Arial, sans-serif" font-size="12" fill="#333">缓存写入 (0.0%)</text>
+<text x="380" y="161" font-family="Arial, sans-serif" font-size="10" fill="#888">0 tokens</text>
+<rect x="360" y="170" width="14" height="14" fill="#2196F3" rx="2"/>
+<text x="380" y="182" font-family="Arial, sans-serif" font-size="12" fill="#333">标准输入 (100.0%)</text>
+<text x="380" y="196" font-family="Arial, sans-serif" font-size="10" fill="#888">53,487 tokens</text>
+</svg>
+        </div>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">📋 逐题结果表格</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Problem ID</th>
+                    <th>Function Name</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>1</td><td>HumanEval/0</td><td>problem_0</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>2</td><td>HumanEval/1</td><td>problem_1</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>3</td><td>HumanEval/2</td><td>problem_2</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>4</td><td>HumanEval/3</td><td>problem_3</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>5</td><td>HumanEval/4</td><td>problem_4</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>6</td><td>HumanEval/5</td><td>problem_5</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>7</td><td>HumanEval/6</td><td>problem_6</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>8</td><td>HumanEval/7</td><td>problem_7</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>9</td><td>HumanEval/8</td><td>problem_8</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>10</td><td>HumanEval/9</td><td>problem_9</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>11</td><td>HumanEval/10</td><td>problem_10</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>12</td><td>HumanEval/11</td><td>problem_11</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>13</td><td>HumanEval/12</td><td>problem_12</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>14</td><td>HumanEval/13</td><td>problem_13</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>15</td><td>HumanEval/14</td><td>problem_14</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>16</td><td>HumanEval/15</td><td>problem_15</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>17</td><td>HumanEval/16</td><td>problem_16</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>18</td><td>HumanEval/17</td><td>problem_17</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>19</td><td>HumanEval/18</td><td>problem_18</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>20</td><td>HumanEval/19</td><td>problem_19</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>21</td><td>HumanEval/20</td><td>problem_20</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>22</td><td>HumanEval/21</td><td>problem_21</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>23</td><td>HumanEval/22</td><td>problem_22</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>24</td><td>HumanEval/23</td><td>problem_23</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>25</td><td>HumanEval/24</td><td>problem_24</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>26</td><td>HumanEval/25</td><td>problem_25</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>27</td><td>HumanEval/26</td><td>problem_26</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>28</td><td>HumanEval/27</td><td>problem_27</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>29</td><td>HumanEval/28</td><td>problem_28</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>30</td><td>HumanEval/29</td><td>problem_29</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>31</td><td>HumanEval/30</td><td>problem_30</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>32</td><td>HumanEval/31</td><td>problem_31</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>33</td><td>HumanEval/32</td><td>problem_32</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>34</td><td>HumanEval/33</td><td>problem_33</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>35</td><td>HumanEval/34</td><td>problem_34</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>36</td><td>HumanEval/35</td><td>problem_35</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>37</td><td>HumanEval/36</td><td>problem_36</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>38</td><td>HumanEval/37</td><td>problem_37</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>39</td><td>HumanEval/38</td><td>problem_38</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>40</td><td>HumanEval/39</td><td>problem_39</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>41</td><td>HumanEval/40</td><td>problem_40</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>42</td><td>HumanEval/41</td><td>problem_41</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>43</td><td>HumanEval/42</td><td>problem_42</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>44</td><td>HumanEval/43</td><td>problem_43</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>45</td><td>HumanEval/44</td><td>problem_44</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>46</td><td>HumanEval/45</td><td>problem_45</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>47</td><td>HumanEval/46</td><td>problem_46</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>48</td><td>HumanEval/47</td><td>problem_47</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>49</td><td>HumanEval/48</td><td>problem_48</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>50</td><td>HumanEval/49</td><td>problem_49</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>51</td><td>HumanEval/50</td><td>problem_50</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>52</td><td>HumanEval/51</td><td>problem_51</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>53</td><td>HumanEval/52</td><td>problem_52</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>54</td><td>HumanEval/53</td><td>problem_53</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>55</td><td>HumanEval/54</td><td>problem_54</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>56</td><td>HumanEval/55</td><td>problem_55</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>57</td><td>HumanEval/56</td><td>problem_56</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>58</td><td>HumanEval/57</td><td>problem_57</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>59</td><td>HumanEval/58</td><td>problem_58</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>60</td><td>HumanEval/59</td><td>problem_59</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>61</td><td>HumanEval/60</td><td>problem_60</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>62</td><td>HumanEval/61</td><td>problem_61</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>63</td><td>HumanEval/62</td><td>problem_62</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>64</td><td>HumanEval/63</td><td>problem_63</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>65</td><td>HumanEval/64</td><td>problem_64</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>66</td><td>HumanEval/65</td><td>problem_65</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>67</td><td>HumanEval/66</td><td>problem_66</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>68</td><td>HumanEval/67</td><td>problem_67</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>69</td><td>HumanEval/68</td><td>problem_68</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>70</td><td>HumanEval/69</td><td>problem_69</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>71</td><td>HumanEval/70</td><td>problem_70</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>72</td><td>HumanEval/71</td><td>problem_71</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>73</td><td>HumanEval/72</td><td>problem_72</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>74</td><td>HumanEval/73</td><td>problem_73</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>75</td><td>HumanEval/74</td><td>problem_74</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>76</td><td>HumanEval/75</td><td>problem_75</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>77</td><td>HumanEval/76</td><td>problem_76</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>78</td><td>HumanEval/77</td><td>problem_77</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>79</td><td>HumanEval/78</td><td>problem_78</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>80</td><td>HumanEval/79</td><td>problem_79</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>81</td><td>HumanEval/80</td><td>problem_80</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>82</td><td>HumanEval/81</td><td>problem_81</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>83</td><td>HumanEval/82</td><td>problem_82</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>84</td><td>HumanEval/83</td><td>problem_83</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>85</td><td>HumanEval/84</td><td>problem_84</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>86</td><td>HumanEval/85</td><td>problem_85</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>87</td><td>HumanEval/86</td><td>problem_86</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>88</td><td>HumanEval/87</td><td>problem_87</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>89</td><td>HumanEval/88</td><td>problem_88</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>90</td><td>HumanEval/89</td><td>problem_89</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>91</td><td>HumanEval/90</td><td>problem_90</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>92</td><td>HumanEval/91</td><td>problem_91</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>93</td><td>HumanEval/92</td><td>problem_92</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>94</td><td>HumanEval/93</td><td>problem_93</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>95</td><td>HumanEval/94</td><td>problem_94</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>96</td><td>HumanEval/95</td><td>problem_95</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>97</td><td>HumanEval/96</td><td>problem_96</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>98</td><td>HumanEval/97</td><td>problem_97</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>99</td><td>HumanEval/98</td><td>problem_98</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>100</td><td>HumanEval/99</td><td>problem_99</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>101</td><td>HumanEval/100</td><td>problem_100</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>102</td><td>HumanEval/101</td><td>problem_101</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>103</td><td>HumanEval/102</td><td>problem_102</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>104</td><td>HumanEval/103</td><td>problem_103</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>105</td><td>HumanEval/104</td><td>problem_104</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>106</td><td>HumanEval/105</td><td>problem_105</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>107</td><td>HumanEval/106</td><td>problem_106</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>108</td><td>HumanEval/107</td><td>problem_107</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>109</td><td>HumanEval/108</td><td>problem_108</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>110</td><td>HumanEval/109</td><td>problem_109</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>111</td><td>HumanEval/110</td><td>problem_110</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>112</td><td>HumanEval/111</td><td>problem_111</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>113</td><td>HumanEval/112</td><td>problem_112</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>114</td><td>HumanEval/113</td><td>problem_113</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>115</td><td>HumanEval/114</td><td>problem_114</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>116</td><td>HumanEval/115</td><td>problem_115</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>117</td><td>HumanEval/116</td><td>problem_116</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>118</td><td>HumanEval/117</td><td>problem_117</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>119</td><td>HumanEval/118</td><td>problem_118</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>120</td><td>HumanEval/119</td><td>problem_119</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>121</td><td>HumanEval/120</td><td>problem_120</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>122</td><td>HumanEval/121</td><td>problem_121</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>123</td><td>HumanEval/122</td><td>problem_122</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>124</td><td>HumanEval/123</td><td>problem_123</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>125</td><td>HumanEval/124</td><td>problem_124</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>126</td><td>HumanEval/125</td><td>problem_125</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>127</td><td>HumanEval/126</td><td>problem_126</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>128</td><td>HumanEval/127</td><td>problem_127</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>129</td><td>HumanEval/128</td><td>problem_128</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>130</td><td>HumanEval/129</td><td>problem_129</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>131</td><td>HumanEval/130</td><td>problem_130</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>132</td><td>HumanEval/131</td><td>problem_131</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>133</td><td>HumanEval/132</td><td>problem_132</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>134</td><td>HumanEval/133</td><td>problem_133</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>135</td><td>HumanEval/134</td><td>problem_134</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>136</td><td>HumanEval/135</td><td>problem_135</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>137</td><td>HumanEval/136</td><td>problem_136</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>138</td><td>HumanEval/137</td><td>problem_137</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>139</td><td>HumanEval/138</td><td>problem_138</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>140</td><td>HumanEval/139</td><td>problem_139</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>141</td><td>HumanEval/140</td><td>problem_140</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>142</td><td>HumanEval/141</td><td>problem_141</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>143</td><td>HumanEval/142</td><td>problem_142</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>144</td><td>HumanEval/143</td><td>problem_143</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>145</td><td>HumanEval/144</td><td>problem_144</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>146</td><td>HumanEval/145</td><td>problem_145</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>147</td><td>HumanEval/146</td><td>problem_146</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>148</td><td>HumanEval/147</td><td>problem_147</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>149</td><td>HumanEval/148</td><td>problem_148</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>150</td><td>HumanEval/149</td><td>problem_149</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>151</td><td>HumanEval/150</td><td>problem_150</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>152</td><td>HumanEval/151</td><td>problem_151</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>153</td><td>HumanEval/152</td><td>problem_152</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>154</td><td>HumanEval/153</td><td>problem_153</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>155</td><td>HumanEval/154</td><td>problem_154</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>156</td><td>HumanEval/155</td><td>problem_155</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>157</td><td>HumanEval/156</td><td>problem_156</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>158</td><td>HumanEval/157</td><td>problem_157</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>159</td><td>HumanEval/158</td><td>problem_158</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>160</td><td>HumanEval/159</td><td>problem_159</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>161</td><td>HumanEval/160</td><td>problem_160</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>162</td><td>HumanEval/161</td><td>problem_161</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>163</td><td>HumanEval/162</td><td>problem_162</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>164</td><td>HumanEval/163</td><td>problem_163</td><td class="status-fail">✗ 失败</td></tr>
+            </tbody>
+        </table>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">⚙️ 评估配置面板</div>
+        <div class="config-grid">
+            <div class="config-item">
+                <span class="config-key">Model ID</span>
+                <span class="config-val">bedrock/us.anthropic.claude-opus-4-8</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Temperature</span>
+                <span class="config-val">0.0</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Max Gen Tokens</span>
+                <span class="config-val">1024</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Stop Sequences</span>
+                <span class="config-val">[&quot;\\nclass&quot;, &quot;\\ndef&quot;, &quot;\\n#&quot;, &quot;\\nif&quot;, &quot;\\nprint&quot;]</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Task</span>
+                <span class="config-val">humaneval_instruct v4.0</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Concurrent Requests</span>
+                <span class="config-val">5</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Timestamp</span>
+                <span class="config-val">2026-06-12T07:43:47.641165+00:00</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Duration</span>
+                <span class="config-val">198.8s</span>
+            </div>
+        </div>
+    </div>
+    
+        
+    </div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('th').forEach(function(th) {
+            th.style.cursor = 'pointer';
+            th.addEventListener('click', function() {
+                var table = th.closest('table');
+                var tbody = table.querySelector('tbody');
+                var rows = Array.from(tbody.querySelectorAll('tr'));
+                var idx = Array.from(th.parentNode.children).indexOf(th);
+                var asc = th.dataset.sort !== 'asc';
+                th.dataset.sort = asc ? 'asc' : 'desc';
+                rows.sort(function(a, b) {
+                    var aVal = a.children[idx].textContent.trim();
+                    var bVal = b.children[idx].textContent.trim();
+                    var aNum = parseFloat(aVal);
+                    var bNum = parseFloat(bVal);
+                    if (!isNaN(aNum) && !isNaN(bNum)) {
+                        return asc ? aNum - bNum : bNum - aNum;
+                    }
+                    return asc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                });
+                rows.forEach(function(row) { tbody.appendChild(row); });
+            });
+        });
+    });
+    </script>
+    
+</body>
+</html>

@@ -1,0 +1,131 @@
+{
+  "sweep_metadata": {
+    "model": "bedrock/us.anthropic.claude-opus-4-8",
+    "sweep_limit": 10,
+    "num_concurrent": 5,
+    "total_configs": 12,
+    "timestamp": "2026-06-12T15:23:28.390708"
+  },
+  "results": [
+    {
+      "config": {
+        "apply_chat_template": true,
+        "thinking": null,
+        "max_gen_toks": 512
+      },
+      "pass_at_1": 0.2,
+      "duration_seconds": 30.658329725265503,
+      "total_tokens": 10120
+    },
+    {
+      "config": {
+        "apply_chat_template": true,
+        "thinking": null,
+        "max_gen_toks": 1024
+      },
+      "pass_at_1": 0.2,
+      "duration_seconds": 21.014549016952515,
+      "total_tokens": 15240
+    },
+    {
+      "config": {
+        "apply_chat_template": true,
+        "thinking": null,
+        "max_gen_toks": 2048
+      },
+      "pass_at_1": 0.2,
+      "duration_seconds": 27.426273822784424,
+      "total_tokens": 25480
+    },
+    {
+      "config": {
+        "apply_chat_template": true,
+        "thinking": "adaptive",
+        "max_gen_toks": 512
+      },
+      "pass_at_1": 0.2,
+      "duration_seconds": 20.435832023620605,
+      "total_tokens": 10120
+    },
+    {
+      "config": {
+        "apply_chat_template": true,
+        "thinking": "adaptive",
+        "max_gen_toks": 1024
+      },
+      "pass_at_1": 0.3,
+      "duration_seconds": 21.789746046066284,
+      "total_tokens": 15240
+    },
+    {
+      "config": {
+        "apply_chat_template": true,
+        "thinking": "adaptive",
+        "max_gen_toks": 2048
+      },
+      "pass_at_1": 0.3,
+      "duration_seconds": 22.178481101989746,
+      "total_tokens": 25480
+    },
+    {
+      "config": {
+        "apply_chat_template": false,
+        "thinking": null,
+        "max_gen_toks": 512
+      },
+      "pass_at_1": 0.0,
+      "duration_seconds": 0.0,
+      "total_tokens": 0
+    },
+    {
+      "config": {
+        "apply_chat_template": false,
+        "thinking": null,
+        "max_gen_toks": 1024
+      },
+      "pass_at_1": 0.0,
+      "duration_seconds": 0.0,
+      "total_tokens": 0
+    },
+    {
+      "config": {
+        "apply_chat_template": false,
+        "thinking": null,
+        "max_gen_toks": 2048
+      },
+      "pass_at_1": 0.0,
+      "duration_seconds": 0.0,
+      "total_tokens": 0
+    },
+    {
+      "config": {
+        "apply_chat_template": false,
+        "thinking": "adaptive",
+        "max_gen_toks": 512
+      },
+      "pass_at_1": 0.0,
+      "duration_seconds": 0.0,
+      "total_tokens": 0
+    },
+    {
+      "config": {
+        "apply_chat_template": false,
+        "thinking": "adaptive",
+        "max_gen_toks": 1024
+      },
+      "pass_at_1": 0.0,
+      "duration_seconds": 0.0,
+      "total_tokens": 0
+    },
+    {
+      "config": {
+        "apply_chat_template": false,
+        "thinking": "adaptive",
+        "max_gen_toks": 2048
+      },
+      "pass_at_1": 0.0,
+      "duration_seconds": 0.0,
+      "total_tokens": 0
+    }
+  ]
+}
