@@ -1,0 +1,40 @@
+{
+  "results": {
+    "pass@1": 0.9695121951219512
+  },
+  "cache_statistics": {
+    "total_cache_read_tokens": 63380424,
+    "total_cache_write_tokens": 20172,
+    "total_input_tokens": 4298948,
+    "total_output_tokens": 871450,
+    "invocation_count": 12572,
+    "total_all_input_tokens": 67699544,
+    "cache_hit_ratio": 0.9362016382266918,
+    "estimated_savings_pct": 84.25069835034634,
+    "cost_without_cache": 203.098632,
+    "cost_with_cache": 31.9866162
+  },
+  "config": {
+    "model_id": "bedrock/us.anthropic.claude-opus-4-8",
+    "temperature": 0.0,
+    "max_gen_toks": 1024,
+    "stop_sequences": [
+      "\\nclass",
+      "\\ndef",
+      "\\n#",
+      "\\nif",
+      "\\nprint"
+    ],
+    "task_name": "humaneval_instruct",
+    "task_version": "4.0",
+    "num_concurrent": 5,
+    "timestamp": "2026-07-21T03:01:48.887258+00:00",
+    "duration_seconds": 135.15919709205627,
+    "limit": null
+  },
+  "total_samples": {
+    "original": 164,
+    "effective": 164
+  },
+  "timestamp": "2026-07-21T03:01:48.887258+00:00"
+}

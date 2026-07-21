@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bedrock HumanEval 评估报告</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            line-height: 1.6;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .header h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+        .header .subtitle { font-size: 0.9rem; opacity: 0.8; }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        .metric-item {
+            text-align: center;
+            padding: 1rem;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .metric-value.large {
+            font-size: 3rem;
+        }
+        .metric-label {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .metric-value.green { color: #10b981; }
+        .metric-value.red { color: #ef4444; }
+        .metric-value.yellow { color: #f59e0b; }
+        .comparison-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th {
+            background: #f9fafb;
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        td {
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        tr:nth-child(even) { background: #f9fafb; }
+        tr:hover { background: #eff6ff; }
+        .status-pass {
+            color: #10b981;
+            font-weight: 600;
+        }
+        .status-fail {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 0.75rem;
+        }
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0.75rem;
+            background: #f9fafb;
+            border-radius: 6px;
+        }
+        .config-key {
+            font-weight: 500;
+            color: #4b5563;
+        }
+        .config-val {
+            color: #1f2937;
+            font-family: "SF Mono", "Fira Code", monospace;
+            font-size: 0.85rem;
+        }
+        details {
+            margin-bottom: 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        summary {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            background: #fef2f2;
+            font-weight: 500;
+            color: #991b1b;
+        }
+        summary:hover { background: #fee2e2; }
+        details[open] summary { border-bottom: 1px solid #e5e7eb; }
+        .detail-content {
+            padding: 1rem;
+        }
+        .detail-content h4 {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin: 0.75rem 0 0.25rem 0;
+        }
+        .detail-content pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+        .cache-unavailable {
+            text-align: center;
+            padding: 2rem;
+            color: #9ca3af;
+            font-style: italic;
+        }
+        .svg-container {
+            display: flex;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+        @media (max-width: 768px) {
+            .container { padding: 1rem; }
+            .metrics-grid { grid-template-columns: 1fr 1fr; }
+            .config-grid { grid-template-columns: 1fr; }
+            .metric-value.large { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Bedrock HumanEval 评估报告</h1>
+        <div class="subtitle">us.anthropic.claude-opus-4-8 | 2026-07-21T03:01:48.887258+00:00</div>
+    </div>
+    <div class="container">
+        
+    <div class="card">
+        <div class="card-title">📊 模型性能面板</div>
+        <div class="metrics-grid">
+            <div class="metric-item">
+                <div class="metric-value large green">97.0%</div>
+                <div class="metric-label">Pass@1 得分</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">164</div>
+                <div class="metric-label">总题目数</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value green">159</div>
+                <div class="metric-label">通过</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value red">5</div>
+                <div class="metric-label">失败</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value" style="color: #10b981; font-size: 1.5rem;">↑ +3.3%</div>
+                <div class="metric-label">vs Anthropic 官方 93.7%</div>
+                <div class="comparison-badge" style="background: #10b98120; color: #10b981;">
+                    达标 ✓
+                </div>
+            </div>
+        </div>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">💰 缓存节省面板</div>
+        <div class="metrics-grid">
+            <div class="metric-item">
+                <div class="metric-value green">93.6%</div>
+                <div class="metric-label">缓存命中率</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value green">84.3%</div>
+                <div class="metric-label">预估节省</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">63,380,424</div>
+                <div class="metric-label">缓存读取 Tokens</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">20,172</div>
+                <div class="metric-label">缓存写入 Tokens</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">4,298,948</div>
+                <div class="metric-label">标准输入 Tokens</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value">$203.0986</div>
+                <div class="metric-label">无缓存成本</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-value green">$31.9866</div>
+                <div class="metric-label">缓存后成本</div>
+            </div>
+        </div>
+        <div class="svg-container">
+            <svg xmlns="http://www.w3.org/2000/svg" width="600" height="300" viewBox="0 0 600 300">
+<rect width="600" height="300" fill="#fafafa"/>
+<text x="300" y="24" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#333">Token 分布</text>
+<path d="M 200.00 40.00 A 110 110 0 1 1 157.08 48.72 L 176.39 94.30 A 60.50000000000001 60.50000000000001 0 1 0 200.00 89.50 Z" fill="#4CAF50" stroke="#fff" stroke-width="1"/>
+<path d="M 157.08 48.72 A 110 110 0 0 1 157.27 48.64 L 176.50 94.25 A 60.50000000000001 60.50000000000001 0 0 0 176.39 94.30 Z" fill="#FF9800" stroke="#fff" stroke-width="1"/>
+<path d="M 157.27 48.64 A 110 110 0 0 1 200.00 40.00 L 200.00 89.50 A 60.50000000000001 60.50000000000001 0 0 0 176.50 94.25 Z" fill="#2196F3" stroke="#fff" stroke-width="1"/>
+<text x="200" y="142" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">93.6%</text>
+<text x="200" y="164" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#666">缓存命中率</text>
+<rect x="360" y="100" width="14" height="14" fill="#4CAF50" rx="2"/>
+<text x="380" y="112" font-family="Arial, sans-serif" font-size="12" fill="#333">缓存读取 (93.6%)</text>
+<text x="380" y="126" font-family="Arial, sans-serif" font-size="10" fill="#888">63,380,424 tokens</text>
+<rect x="360" y="135" width="14" height="14" fill="#FF9800" rx="2"/>
+<text x="380" y="147" font-family="Arial, sans-serif" font-size="12" fill="#333">缓存写入 (0.0%)</text>
+<text x="380" y="161" font-family="Arial, sans-serif" font-size="10" fill="#888">20,172 tokens</text>
+<rect x="360" y="170" width="14" height="14" fill="#2196F3" rx="2"/>
+<text x="380" y="182" font-family="Arial, sans-serif" font-size="12" fill="#333">标准输入 (6.4%)</text>
+<text x="380" y="196" font-family="Arial, sans-serif" font-size="10" fill="#888">4,298,948 tokens</text>
+</svg>
+        </div>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">📋 逐题结果表格</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Problem ID</th>
+                    <th>Function Name</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>1</td><td>HumanEval/0</td><td>has_close_elements</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>2</td><td>HumanEval/1</td><td>separate_paren_groups</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>3</td><td>HumanEval/2</td><td>truncate_number</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>4</td><td>HumanEval/3</td><td>below_zero</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>5</td><td>HumanEval/4</td><td>mean_absolute_deviation</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>6</td><td>HumanEval/5</td><td>intersperse</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>7</td><td>HumanEval/6</td><td>parse_nested_parens</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>8</td><td>HumanEval/7</td><td>filter_by_substring</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>9</td><td>HumanEval/8</td><td>sum_product</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>10</td><td>HumanEval/9</td><td>rolling_max</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>11</td><td>HumanEval/10</td><td>make_palindrome</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>12</td><td>HumanEval/11</td><td>string_xor</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>13</td><td>HumanEval/12</td><td>longest</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>14</td><td>HumanEval/13</td><td>greatest_common_divisor</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>15</td><td>HumanEval/14</td><td>all_prefixes</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>16</td><td>HumanEval/15</td><td>string_sequence</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>17</td><td>HumanEval/16</td><td>count_distinct_characters</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>18</td><td>HumanEval/17</td><td>parse_music</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>19</td><td>HumanEval/18</td><td>how_many_times</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>20</td><td>HumanEval/19</td><td>sort_numbers</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>21</td><td>HumanEval/20</td><td>find_closest_elements</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>22</td><td>HumanEval/21</td><td>rescale_to_unit</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>23</td><td>HumanEval/22</td><td>filter_integers</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>24</td><td>HumanEval/23</td><td>strlen</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>25</td><td>HumanEval/24</td><td>largest_divisor</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>26</td><td>HumanEval/25</td><td>factorize</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>27</td><td>HumanEval/26</td><td>remove_duplicates</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>28</td><td>HumanEval/27</td><td>flip_case</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>29</td><td>HumanEval/28</td><td>concatenate</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>30</td><td>HumanEval/29</td><td>filter_by_prefix</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>31</td><td>HumanEval/30</td><td>get_positive</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>32</td><td>HumanEval/31</td><td>is_prime</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>33</td><td>HumanEval/32</td><td>find_zero</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>34</td><td>HumanEval/33</td><td>sort_third</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>35</td><td>HumanEval/34</td><td>unique</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>36</td><td>HumanEval/35</td><td>max_element</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>37</td><td>HumanEval/36</td><td>fizz_buzz</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>38</td><td>HumanEval/37</td><td>sort_even</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>39</td><td>HumanEval/38</td><td>decode_cyclic</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>40</td><td>HumanEval/39</td><td>prime_fib</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>41</td><td>HumanEval/40</td><td>triples_sum_to_zero</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>42</td><td>HumanEval/41</td><td>car_race_collision</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>43</td><td>HumanEval/42</td><td>incr_list</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>44</td><td>HumanEval/43</td><td>pairs_sum_to_zero</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>45</td><td>HumanEval/44</td><td>change_base</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>46</td><td>HumanEval/45</td><td>triangle_area</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>47</td><td>HumanEval/46</td><td>fib4</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>48</td><td>HumanEval/47</td><td>median</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>49</td><td>HumanEval/48</td><td>is_palindrome</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>50</td><td>HumanEval/49</td><td>modp</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>51</td><td>HumanEval/50</td><td>decode_shift</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>52</td><td>HumanEval/51</td><td>remove_vowels</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>53</td><td>HumanEval/52</td><td>below_threshold</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>54</td><td>HumanEval/53</td><td>add</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>55</td><td>HumanEval/54</td><td>same_chars</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>56</td><td>HumanEval/55</td><td>fib</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>57</td><td>HumanEval/56</td><td>correct_bracketing</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>58</td><td>HumanEval/57</td><td>monotonic</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>59</td><td>HumanEval/58</td><td>common</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>60</td><td>HumanEval/59</td><td>largest_prime_factor</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>61</td><td>HumanEval/60</td><td>sum_to_n</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>62</td><td>HumanEval/61</td><td>correct_bracketing</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>63</td><td>HumanEval/62</td><td>derivative</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>64</td><td>HumanEval/63</td><td>fibfib</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>65</td><td>HumanEval/64</td><td>vowels_count</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>66</td><td>HumanEval/65</td><td>circular_shift</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>67</td><td>HumanEval/66</td><td>digitSum</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>68</td><td>HumanEval/67</td><td>fruit_distribution</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>69</td><td>HumanEval/68</td><td>pluck</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>70</td><td>HumanEval/69</td><td>search</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>71</td><td>HumanEval/70</td><td>strange_sort_list</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>72</td><td>HumanEval/71</td><td>triangle_area</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>73</td><td>HumanEval/72</td><td>will_it_fly</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>74</td><td>HumanEval/73</td><td>smallest_change</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>75</td><td>HumanEval/74</td><td>total_match</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>76</td><td>HumanEval/75</td><td>is_multiply_prime</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>77</td><td>HumanEval/76</td><td>is_simple_power</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>78</td><td>HumanEval/77</td><td>iscube</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>79</td><td>HumanEval/78</td><td>hex_key</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>80</td><td>HumanEval/79</td><td>decimal_to_binary</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>81</td><td>HumanEval/80</td><td>is_happy</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>82</td><td>HumanEval/81</td><td>numerical_letter_grade</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>83</td><td>HumanEval/82</td><td>prime_length</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>84</td><td>HumanEval/83</td><td>starts_one_ends</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>85</td><td>HumanEval/84</td><td>solve</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>86</td><td>HumanEval/85</td><td>add</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>87</td><td>HumanEval/86</td><td>anti_shuffle</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>88</td><td>HumanEval/87</td><td>get_row</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>89</td><td>HumanEval/88</td><td>sort_array</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>90</td><td>HumanEval/89</td><td>encrypt</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>91</td><td>HumanEval/90</td><td>next_smallest</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>92</td><td>HumanEval/91</td><td>is_bored</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>93</td><td>HumanEval/92</td><td>any_int</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>94</td><td>HumanEval/93</td><td>encode</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>95</td><td>HumanEval/94</td><td>skjkasdkd</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>96</td><td>HumanEval/95</td><td>check_dict_case</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>97</td><td>HumanEval/96</td><td>count_up_to</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>98</td><td>HumanEval/97</td><td>multiply</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>99</td><td>HumanEval/98</td><td>count_upper</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>100</td><td>HumanEval/99</td><td>closest_integer</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>101</td><td>HumanEval/100</td><td>make_a_pile</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>102</td><td>HumanEval/101</td><td>words_string</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>103</td><td>HumanEval/102</td><td>choose_num</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>104</td><td>HumanEval/103</td><td>rounded_avg</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>105</td><td>HumanEval/104</td><td>unique_digits</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>106</td><td>HumanEval/105</td><td>by_length</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>107</td><td>HumanEval/106</td><td>f</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>108</td><td>HumanEval/107</td><td>even_odd_palindrome</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>109</td><td>HumanEval/108</td><td>count_nums</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>110</td><td>HumanEval/109</td><td>move_one_ball</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>111</td><td>HumanEval/110</td><td>exchange</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>112</td><td>HumanEval/111</td><td>histogram</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>113</td><td>HumanEval/112</td><td>reverse_delete</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>114</td><td>HumanEval/113</td><td>odd_count</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>115</td><td>HumanEval/114</td><td>minSubArraySum</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>116</td><td>HumanEval/115</td><td>max_fill</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>117</td><td>HumanEval/116</td><td>sort_array</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>118</td><td>HumanEval/117</td><td>select_words</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>119</td><td>HumanEval/118</td><td>get_closest_vowel</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>120</td><td>HumanEval/119</td><td>match_parens</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>121</td><td>HumanEval/120</td><td>maximum</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>122</td><td>HumanEval/121</td><td>solution</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>123</td><td>HumanEval/122</td><td>add_elements</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>124</td><td>HumanEval/123</td><td>get_odd_collatz</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>125</td><td>HumanEval/124</td><td>valid_date</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>126</td><td>HumanEval/125</td><td>split_words</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>127</td><td>HumanEval/126</td><td>is_sorted</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>128</td><td>HumanEval/127</td><td>intersection</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>129</td><td>HumanEval/128</td><td>prod_signs</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>130</td><td>HumanEval/129</td><td>minPath</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>131</td><td>HumanEval/130</td><td>tri</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>132</td><td>HumanEval/131</td><td>digits</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>133</td><td>HumanEval/132</td><td>is_nested</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>134</td><td>HumanEval/133</td><td>sum_squares</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>135</td><td>HumanEval/134</td><td>check_if_last_char_is_a_letter</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>136</td><td>HumanEval/135</td><td>can_arrange</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>137</td><td>HumanEval/136</td><td>largest_smallest_integers</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>138</td><td>HumanEval/137</td><td>compare_one</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>139</td><td>HumanEval/138</td><td>is_equal_to_sum_even</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>140</td><td>HumanEval/139</td><td>special_factorial</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>141</td><td>HumanEval/140</td><td>fix_spaces</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>142</td><td>HumanEval/141</td><td>file_name_check</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>143</td><td>HumanEval/142</td><td>sum_squares</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>144</td><td>HumanEval/143</td><td>words_in_sentence</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>145</td><td>HumanEval/144</td><td>simplify</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>146</td><td>HumanEval/145</td><td>order_by_points</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>147</td><td>HumanEval/146</td><td>specialFilter</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>148</td><td>HumanEval/147</td><td>get_max_triples</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>149</td><td>HumanEval/148</td><td>bf</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>150</td><td>HumanEval/149</td><td>sorted_list_sum</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>151</td><td>HumanEval/150</td><td>x_or_y</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>152</td><td>HumanEval/151</td><td>double_the_difference</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>153</td><td>HumanEval/152</td><td>compare</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>154</td><td>HumanEval/153</td><td>Strongest_Extension</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>155</td><td>HumanEval/154</td><td>cycpattern_check</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>156</td><td>HumanEval/155</td><td>even_odd_count</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>157</td><td>HumanEval/156</td><td>int_to_mini_roman</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>158</td><td>HumanEval/157</td><td>right_angle_triangle</td><td class="status-fail">✗ 失败</td></tr>
+<tr><td>159</td><td>HumanEval/158</td><td>find_max</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>160</td><td>HumanEval/159</td><td>eat</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>161</td><td>HumanEval/160</td><td>do_algebra</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>162</td><td>HumanEval/161</td><td>solve</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>163</td><td>HumanEval/162</td><td>string_to_md5</td><td class="status-pass">✓ 通过</td></tr>
+<tr><td>164</td><td>HumanEval/163</td><td>generate_integers</td><td class="status-pass">✓ 通过</td></tr>
+            </tbody>
+        </table>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">⚙️ 评估配置面板</div>
+        <div class="config-grid">
+            <div class="config-item">
+                <span class="config-key">Model ID</span>
+                <span class="config-val">bedrock/us.anthropic.claude-opus-4-8</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Temperature</span>
+                <span class="config-val">0.0</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Max Gen Tokens</span>
+                <span class="config-val">1024</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Stop Sequences</span>
+                <span class="config-val">[&quot;\\nclass&quot;, &quot;\\ndef&quot;, &quot;\\n#&quot;, &quot;\\nif&quot;, &quot;\\nprint&quot;]</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Task</span>
+                <span class="config-val">humaneval_instruct v4.0</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Concurrent Requests</span>
+                <span class="config-val">5</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Timestamp</span>
+                <span class="config-val">2026-07-21T03:01:48.887258+00:00</span>
+            </div>
+            <div class="config-item">
+                <span class="config-key">Duration</span>
+                <span class="config-val">135.2s</span>
+            </div>
+        </div>
+    </div>
+    
+        
+    <div class="card">
+        <div class="card-title">🔍 失败题目详情</div>
+        
+            <details>
+                <summary>❌ HumanEval/8 - sum_product</summary>
+                <div class="detail-content">
+                    <h4>生成代码:</h4>
+                    <pre><code>    import math
+        return (sum(numbers), math.prod(numbers))
+</code></pre>
+                    <h4>预期输出:</h4>
+                    <pre><code>
+
+METADATA = {
+    &#x27;author&#x27;: &#x27;jt&#x27;,
+    &#x27;dataset&#x27;: &#x27;test&#x27;
+}
+
+
+def check(candidate):
+    assert candidate([]) == (0, 1)
+    assert candidate([1, 1, 1]) == (3, 1)
+    assert candidate([100, 0]) == (100, 0)
+    assert candidate([3, 5, 7]) == (3 + 5 + 7, 3 * 5 * 7)
+    assert candidate([10]) == (10, 10)
+</code></pre>
+                    <h4>实际输出:</h4>
+                    <pre><code>Test failed</code></pre>
+                </div>
+            </details>
+            
+            <details>
+                <summary>❌ HumanEval/126 - is_sorted</summary>
+                <div class="detail-content">
+                    <h4>生成代码:</h4>
+                    <pre><code>    from collections import Counter
+        counts = Counter(lst)
+        if any(v &gt; 2 for v in counts.values()):
+            return False
+        return all(lst[i] &lt;= lst[i+1] for i in range(len(lst)-1))
+</code></pre>
+                    <h4>预期输出:</h4>
+                    <pre><code>def check(candidate):
+
+    # Check some simple cases
+    assert candidate([5]) == True
+    assert candidate([1, 2, 3, 4, 5]) == True
+    assert candidate([1, 3, 2, 4, 5]) == False
+    assert candidate([1, 2, 3, 4, 5, 6]) == True
+    assert candidate([1, 2, 3, 4, 5, 6, 7]) == True
+    assert candidate([1, 3, 2, 4, 5, 6, 7]) == False, &quot;This prints if this assert fails 1 (good for debugging!)&quot;
+    assert candidate([]) == True, &quot;This prints if this assert fails 2 (good for debugging!)&quot;
+    assert candidate([1]) == True, &quot;This prints if this assert fails 3 (good for debugging!)&quot;
+    assert candidate([3, 2, 1]) == False, &quot;This prints if this assert fails 4 (good for debugging!)&quot;
+    
+    # Check some edge cases that are easy to work out by hand.
+    assert candidate([1, 2, 2, 2, 3, 4]) == False, &quot;This prints if this assert fails 5 (good for debugging!)&quot;
+    assert candidate([1, 2, 3, 3, 3, 4]) == False, &quot;This prints if this assert fails 6 (good for debugging!)&quot;
+    assert candidate([1, 2, 2, 3, 3, 4]) == True, &quot;This prints if this assert fails 7 (good for debugging!)&quot;
+    assert candidate([1, 2, 3, 4]) == True, &quot;This prints if this assert fails 8 (good for debugging!)&quot;
+
+</code></pre>
+                    <h4>实际输出:</h4>
+                    <pre><code>Test failed</code></pre>
+                </div>
+            </details>
+            
+            <details>
+                <summary>❌ HumanEval/132 - is_nested</summary>
+                <div class="detail-content">
+                    <h4>生成代码:</h4>
+                    <pre><code>    opening = [i for i, c in enumerate(string) if c == &#x27;[&#x27;]
+        closing = [i for i, c in enumerate(string) if c == &#x27;]&#x27;]
+        closing.reverse()
+        count = 0
+        i = 0
+        l = len(closing)
+        for idx in opening:
+            if i &lt; l and idx &lt; closing[i]:
+                count += 1
+                i += 1
+        return count &gt;= 2
+</code></pre>
+                    <h4>预期输出:</h4>
+                    <pre><code>def check(candidate):
+
+    # Check some simple cases
+    assert candidate(&#x27;[[]]&#x27;) == True, &quot;This prints if this assert fails 1 (good for debugging!)&quot;
+    assert candidate(&#x27;[]]]]]]][[[[[]&#x27;) == False
+    assert candidate(&#x27;[][]&#x27;) == False
+    assert candidate((&#x27;[]&#x27;)) == False
+    assert candidate(&#x27;[[[[]]]]&#x27;) == True
+    assert candidate(&#x27;[]]]]]]]]]]&#x27;) == False
+    assert candidate(&#x27;[][][[]]&#x27;) == True
+    assert candidate(&#x27;[[]&#x27;) == False
+    assert candidate(&#x27;[]]&#x27;) == False
+    assert candidate(&#x27;[[]][[&#x27;) == True
+    assert candidate(&#x27;[[][]]&#x27;) == True
+
+    # Check some edge cases that are easy to work out by hand.
+    assert candidate(&#x27;&#x27;) == False, &quot;This prints if this assert fails 2 (also good for debugging!)&quot;
+    assert candidate(&#x27;[[[[[[[[&#x27;) == False
+    assert candidate(&#x27;]]]]]]]]&#x27;) == False
+
+</code></pre>
+                    <h4>实际输出:</h4>
+                    <pre><code>Test failed</code></pre>
+                </div>
+            </details>
+            
+            <details>
+                <summary>❌ HumanEval/134 - check_if_last_char_is_a_letter</summary>
+                <div class="detail-content">
+                    <h4>生成代码:</h4>
+                    <pre><code>    parts = txt.split(&#x27; &#x27;)
+        last = parts[-1]
+        return len(last) == 1 and last.isalpha()
+</code></pre>
+                    <h4>预期输出:</h4>
+                    <pre><code>def check(candidate):
+
+    # Check some simple cases
+    assert candidate(&quot;apple&quot;) == False
+    assert candidate(&quot;apple pi e&quot;) == True
+    assert candidate(&quot;eeeee&quot;) == False
+    assert candidate(&quot;A&quot;) == True
+    assert candidate(&quot;Pumpkin pie &quot;) == False
+    assert candidate(&quot;Pumpkin pie 1&quot;) == False
+    assert candidate(&quot;&quot;) == False
+    assert candidate(&quot;eeeee e &quot;) == False
+    assert candidate(&quot;apple pie&quot;) == False
+    assert candidate(&quot;apple pi e &quot;) == False
+
+    # Check some edge cases that are easy to work out by hand.
+    assert True
+
+</code></pre>
+                    <h4>实际输出:</h4>
+                    <pre><code>Test failed</code></pre>
+                </div>
+            </details>
+            
+            <details>
+                <summary>❌ HumanEval/157 - right_angle_triangle</summary>
+                <div class="detail-content">
+                    <h4>生成代码:</h4>
+                    <pre><code>    sides = sorted([a, b, c])
+        return sides[0]**2 + sides[1]**2 == sides[2]**2
+</code></pre>
+                    <h4>预期输出:</h4>
+                    <pre><code>def check(candidate):
+
+    # Check some simple cases
+    assert candidate(3, 4, 5) == True, &quot;This prints if this assert fails 1 (good for debugging!)&quot;
+    assert candidate(1, 2, 3) == False
+    assert candidate(10, 6, 8) == True
+    assert candidate(2, 2, 2) == False
+    assert candidate(7, 24, 25) == True
+    assert candidate(10, 5, 7) == False
+    assert candidate(5, 12, 13) == True
+    assert candidate(15, 8, 17) == True
+    assert candidate(48, 55, 73) == True
+
+    # Check some edge cases that are easy to work out by hand.
+    assert candidate(1, 1, 1) == False, &quot;This prints if this assert fails 2 (also good for debugging!)&quot;
+    assert candidate(2, 2, 10) == False
+
+</code></pre>
+                    <h4>实际输出:</h4>
+                    <pre><code>Test failed</code></pre>
+                </div>
+            </details>
+            
+    </div>
+    
+    </div>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('th').forEach(function(th) {
+            th.style.cursor = 'pointer';
+            th.addEventListener('click', function() {
+                var table = th.closest('table');
+                var tbody = table.querySelector('tbody');
+                var rows = Array.from(tbody.querySelectorAll('tr'));
+                var idx = Array.from(th.parentNode.children).indexOf(th);
+                var asc = th.dataset.sort !== 'asc';
+                th.dataset.sort = asc ? 'asc' : 'desc';
+                rows.sort(function(a, b) {
+                    var aVal = a.children[idx].textContent.trim();
+                    var bVal = b.children[idx].textContent.trim();
+                    var aNum = parseFloat(aVal);
+                    var bNum = parseFloat(bVal);
+                    if (!isNaN(aNum) && !isNaN(bNum)) {
+                        return asc ? aNum - bNum : bNum - aNum;
+                    }
+                    return asc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                });
+                rows.forEach(function(row) { tbody.appendChild(row); });
+            });
+        });
+    });
+    </script>
+    
+</body>
+</html>
